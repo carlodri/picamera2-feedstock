@@ -1,0 +1,39 @@
+From: Carlo Dri <carlo.dri@gmail.com>
+Subject: [PATCH] Look for libcamera data files in the Python prefix
+
+libcamera's tuning files and pipeline configuration are only searched under
+/usr and /usr/local. In a conda environment they are installed under
+$CONDA_PREFIX/share/libcamera, so Picamera2.load_tuning_file() fails, or
+silently reads the files of an unrelated system libcamera, and rpi_apps.yaml
+is never applied. Search sys.prefix before the system directories.
+---
+diff --git a/picamera2/__init__.py b/picamera2/__init__.py
+index e7ab2a2..1d8cf21 100644
+--- a/picamera2/__init__.py
++++ b/picamera2/__init__.py
+@@ -1,4 +1,5 @@
+ import os
++import sys
+ from concurrent.futures import TimeoutError
+ 
+ import libcamera
+@@ -23,6 +24,7 @@ def _set_configuration_file(filename):
+     platform_dir = "vc4" if get_platform() == Platform.VC4 else "pisp"
+     dirs = [
+         os.path.expanduser("~/libcamera/src/libcamera/pipeline/rpi/" + platform_dir + "/data"),
++        os.path.join(sys.prefix, "share/libcamera/pipeline/rpi", platform_dir),
+         "/usr/local/share/libcamera/pipeline/rpi/" + platform_dir,
+         "/usr/share/libcamera/pipeline/rpi/" + platform_dir,
+     ]
+diff --git a/picamera2/picamera2.py b/picamera2/picamera2.py
+index f1d0e69..e8344b7 100644
+--- a/picamera2/picamera2.py
++++ b/picamera2/picamera2.py
+@@ -282,6 +282,7 @@ class Picamera2:
+             platform_dir = "vc4" if Picamera2.platform == Platform.Platform.VC4 else "pisp"
+             dirs = [
+                 os.path.expanduser("~/libcamera/src/ipa/rpi/" + platform_dir + "/data"),
++                os.path.join(sys.prefix, "share/libcamera/ipa/rpi", platform_dir),
+                 "/usr/local/share/libcamera/ipa/rpi/" + platform_dir,
+                 "/usr/share/libcamera/ipa/rpi/" + platform_dir,
+             ]
