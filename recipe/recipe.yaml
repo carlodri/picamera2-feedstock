@@ -8,9 +8,12 @@ package:
 source:
   - url: https://pypi.org/packages/source/p/picamera2/picamera2-${{ version }}.tar.gz
     sha256: 63edb7898b6b652711b5fc1a2f3d6e075b3f884b2b5e40b05037dbe67a1e49f4
+    patches:
+      # tuning files and rpi_apps.yaml live in $PREFIX/share/libcamera, not /usr
+      - patches/0001-search-libcamera-data-in-sys-prefix.patch
 
 build:
-  number: 1
+  number: 2
   script: ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
   noarch: python
 
